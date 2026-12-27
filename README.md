@@ -264,7 +264,11 @@ Each algorithm has an ordered list of pools, each with its own login. The
 first enabled pool is used; after two failed connections in a row the
 miner moves to the next one, and while it is on a backup pool it tries the
 first one again every 5 minutes (every 30 minutes when that pool had
-rejected it) and goes back as soon as it answers. In the settings file
+rejected it) and goes back as soon as it answers. A PearlHash pool that
+sends jobs this version cannot mine (after a Pearl hard fork such as the
+FP8 fork, certificate version 4) is left at once for the next pool, with
+the GPUs idle instead of working on its last job; when every pool sends
+such jobs the miner idles and asks again every minute. In the settings file
 (or the menu: Mining → PearlHash pools / RandomX pools, or the web
 interface: Pools):
 

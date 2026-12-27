@@ -11,7 +11,7 @@ body:
     attributes:
       label: CavaMiner version
       description: "`cavaminer --version`"
-      placeholder: "0.37.17"
+      placeholder: "0.37.26"
     validations:
       required: true
   - type: dropdown
