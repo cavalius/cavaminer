@@ -17,13 +17,14 @@ body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 syst
 a { color: var(--accent2); text-decoration: none; }
 a:hover { text-decoration: underline; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+.wide .wrap { max-width: 1320px; }
 header { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
 header .wrap { display: flex; align-items: center; gap: 24px; min-height: 60px; flex-wrap: wrap; }
 .brand img { display: block; }
-nav { display: flex; gap: 18px; margin-left: auto; }
-nav a { color: var(--muted); font-weight: 500; }
-nav a.on, nav a:hover { color: var(--text); text-decoration: none; }
-main { padding: 28px 16px 48px; }
+header nav { display: flex; gap: 18px; margin-left: auto; }
+header nav a { color: var(--muted); font-weight: 500; }
+header nav a.on, header nav a:hover { color: var(--text); text-decoration: none; }
+main.wrap { padding: 28px 16px 48px; }
 footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 14px; padding: 18px 0; }
 h1, h2, h3 { line-height: 1.25; margin: 0 0 12px; }
 h1 { font-size: 30px; }
@@ -55,11 +56,26 @@ th { color: var(--muted); font-weight: 600; font-size: 13px; text-transform: upp
 .sha { font-size: 12px; word-break: break-all; color: var(--muted); }
 .doc { overflow-wrap: anywhere; }
 .doc img { max-width: 100%; height: auto; }
-.doc table { display: block; overflow-x: auto; }
+/* (Words in tables stay whole: a table too wide scrolls.) */
+.doc table { display: block; overflow-x: auto; overflow-wrap: break-word; }
 .doc h2 { margin-top: 28px; padding-top: 8px; border-top: 1px solid var(--line); }
 .doc h3 { margin-top: 22px; }
+/* The documentation: its contents on the left, as in the miner's web
+   interface. The header stays on top: sections stop below it. */
+.docs { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 18px; align-items: start; }
+.toc { position: sticky; top: 76px; max-height: calc(100vh - 92px); overflow: auto; overscroll-behavior: contain; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; font-size: 14px; line-height: 1.45; }
+.toc-title { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+.toc a { color: var(--text); padding: 2px 0; }
+.toc a:hover { color: var(--accent2); text-decoration: none; }
+.toc a.toc-h3 { padding-left: 12px; color: var(--muted); }
+.toc a.toc-h3:hover { color: var(--accent2); }
+.doc :is(h2, h3, h4) { scroll-margin-top: 76px; }
+@media (max-width: 900px) {
+  .docs { grid-template-columns: minmax(0, 1fr); }
+  .toc { position: static; max-height: 260px; margin-bottom: 0; }
+}
 @media (max-width: 640px) {
-  nav { margin-left: 0; width: 100%; padding-bottom: 8px; }
+  header nav { margin-left: 0; width: 100%; padding-bottom: 8px; }
   .lead { font-size: 18px; }
   .assets th:nth-child(3), .assets td:nth-child(3) { display: none; }
 }
@@ -108,5 +124,5 @@ html.viewing { overflow: hidden; }
 .bench th { letter-spacing: 0; }
 .bench td:first-child { white-space: normal; min-width: 130px; }
 @media (max-width: 640px) {
-  nav { flex-wrap: wrap; gap: 4px 16px; }
+  header nav { flex-wrap: wrap; gap: 4px 16px; }
 }
