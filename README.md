@@ -27,9 +27,9 @@ RTX 5090 in the same rig does 400 TH/s at 398 W: every card differs).
 Status: beta. Linux and Windows on x86-64, with NVIDIA GPUs of the RTX 30,
 40 and 50 series (sm_86, sm_89, sm_120) and any x86-64 CPU; tested on the
 pools listed below. Downloads and this documentation:
-https://cavaminer.cavalius.net (benchmarks:
-https://cavaminer.cavalius.net/benchmarks.html) — bug reports and requests:
-https://github.com/cavalius/cavaminer/issues
+<https://cavaminer.cavalius.net> (benchmarks:
+<https://cavaminer.cavalius.net/benchmarks.html>) — bug reports and requests:
+<https://github.com/cavalius/cavaminer/issues>
 
 ## Requirements and installation
 
@@ -51,9 +51,9 @@ Every release offers:
 | `cavaminer-<version>-windows-x86_64.zip` | Windows, the full package (`cavaminer.exe` and the same files) |
 | `cavaminer-<version>-windows-x86_64.exe` | Windows, the bare program |
 
-`SHA256SUMS` lists the checksums: `sha256sum -c SHA256SUMS` (Linux) or
-`Get-FileHash` (PowerShell) checks a download. The full package unpacks
-anywhere:
+`SHA256SUMS` lists the checksums: `sha256sum -c --ignore-missing SHA256SUMS`
+(Linux) or `Get-FileHash` (PowerShell) checks a download. The full package
+unpacks anywhere:
 
 ```sh
 tar xzf cavaminer-*-linux-x86_64.tar.gz
@@ -83,10 +83,10 @@ PearlHash mining runs when a PearlHash pool is set (and GPUs are not
 `none`), RandomX mining when a RandomX pool is set. Started in a terminal,
 the miner shows its menu (Tab opens it, `?` shows the help, `q` quits);
 otherwise it writes log lines. The web interface is at
-http://127.0.0.1:4078/ on the same machine (Settings → Web interface opens
-it to the network). Ctrl-C, `q` in the menu or `cavaminer ctl stop` end it
-(`cavaminer stop` ends a `--daemon`); clocks and power limits go back to
-what they were.
+http://127.0.0.1:4078/ on the same machine (for other machines see Access
+from other machines below). Ctrl-C, `q` in the menu or `cavaminer ctl stop`
+end it (`cavaminer stop` ends a `--daemon`); the clocks go back to what they
+were, the power limit to the lower of its original and requested value.
 
 ## Running the miner
 
@@ -107,17 +107,18 @@ the web interface and the command line change the settings later. Esc or
 Ctrl-C at a question cancels without writing anything. Options that only
 choose where the settings are or how the output looks (`--config`,
 `--plain`, `--no-tui`, `--log`, `--log-file`, `--pid-file`) do not stop the
-questions; any mining option does.
+questions; any other option (or its environment variable) does.
 
 ### Settings, options and the settings file
 
-Everything the miner does is a setting with one name in all interfaces,
+Nearly everything the miner does is a setting with one name in all interfaces,
 for example `electricity.max_price` or `randomx.threads` (the complete
 list is in the reference at the end). Settings live in `cavaminer.toml`
 and are changed by the menu, the web interface, the API, Home Assistant
 and `cavaminer config set`; a running miner reads a changed file within
 seconds, and settings marked "restart" apply after a restart (menu →
-Restart, or `cavaminer ctl restart`).
+Restart, or `cavaminer ctl restart`). The miner writes the file anew when a
+setting changes: comments and keys it does not know are not kept.
 
 Options on the command line override the file for that run: `-o` and
 `--rx-url` replace the pool lists, `--set key=value` sets any setting (over
@@ -155,7 +156,8 @@ sudo ./cavaminer stop          # SIGTERM; waits until the GPUs are restored and 
 sudo kill -HUP 12345           # restart with the saved settings
 ```
 
-A second miner with the same pid file is refused.
+A second miner with the same pid file is refused. The log file is appended
+to, never rotated.
 
 ### As a systemd service
 
@@ -195,12 +197,15 @@ download URL as the installation URL, and fill in:
 | Pool URL | `-o <url>` (several, comma-separated, for failover) |
 | Wallet and worker template | `-u <template>`, e.g. `%WAL%.%WORKER_NAME%` (the worker name is the rig's name) |
 | Pass | `-p <password>` (optional) |
-| Extra config arguments | any further options, separated by `;`, e.g. `--rx-url xmr.pool.example:3333;--rx-user <wallet>`; an `--api` or `-p` here replaces the package's own |
+| Extra config arguments | any further options, separated by `;`, e.g. `--rx-url xmr.pool.example:3333;--rx-user <wallet>`; an `--api` or `-p` here replaces the package's own. A value cannot contain a `;` (a password such as `x;d=1048576` goes into the Pass field) |
 
-The miner then runs with log output and reports its hashrate (as kH/s of
-the pool's unit), temperatures, fans and shares to the HiveOS agent through
-`http://127.0.0.1:4078/summary` (or the `--api` address of the extra
-arguments). Leave the clocks and power limits to
+The miner then runs with log output and reports the GPUs to the HiveOS
+agent (the PearlHash hashrate as kH/s of the pool's unit, temperatures,
+fans, shares) through `http://127.0.0.1:4078/summary` (or the `--api`
+address of the extra arguments; `web.tls` must stay off for it). RandomX is
+mined as well but not reported to HiveOS. The package sets the address
+itself, so the web interface is opened to the network with
+`--api 0.0.0.0:4078` in the extra arguments, not with `miner.api`. Leave the clocks and power limits to
 HiveOS' overclocking profiles there: the miner's own clock locks would be
 reset when it exits. The package has not yet been tested on a HiveOS rig;
 reports are welcome.
@@ -249,8 +254,9 @@ Start-ScheduledTask -TaskName cavaminer
 - Not available on Windows: the MSR tweak (it needs a kernel driver), the
   maximum CPU clock and the CPU's tuning run (cpufreq), the CPU's package
   power (RAPL); Linux hashrates with the MSR tweak are 4–12 % higher.
-- Auto-pause matches programs by their program name (not the command
-  line); `cavaminer gpu-procs` shows the names as the miner sees them.
+- Auto-pause matches programs by their path and name (not the rest of the
+  command line); `cavaminer gpu-procs` shows the names as the miner sees
+  them.
 - An electricity price `command` runs through `cmd /C`.
 - The HiveOS package is Linux only. Everything else, including the files
   next to the settings file and the Home Assistant integration, is the
@@ -263,12 +269,17 @@ Start-ScheduledTask -TaskName cavaminer
 Each algorithm has an ordered list of pools, each with its own login. The
 first enabled pool is used; after two failed connections in a row the
 miner moves to the next one, and while it is on a backup pool it tries the
-first one again every 5 minutes (every 30 minutes when that pool had
-rejected it) and goes back as soon as it answers. A PearlHash pool that
-sends jobs this version cannot mine (after a Pearl hard fork such as the
-FP8 fork, certificate version 4) is left at once for the next pool, with
-the GPUs idle instead of working on its last job; when every pool sends
-such jobs the miner idles and asks again every minute. In the settings file
+first one again every 5 minutes and goes back as soon as it answers.
+
+Two kinds of pool are left at once for the next one: one that takes the
+login but sends no job for `miner.job_timeout` (180 s; RandomX waits 300 s
+at least), and one whose jobs this version cannot mine (PearlHash after a
+Pearl hard fork such as the FP8 fork, certificate version 4; RandomX when
+the jobs are for another algorithm). When every pool sends such jobs the
+miner asks again every minute. A first pool that was left like that, or
+that rejected the login, is tried again every 30 minutes instead of 5.
+Without a job of a connected pool the GPUs and the hashing threads idle;
+they never go on with a job of a session that ended. In the settings file
 (or the menu: Mining → PearlHash pools / RandomX pools, or the web
 interface: Pools):
 
@@ -307,6 +318,8 @@ user = "<wallet>"
 fingerprint = "58c7896fcaef14dbc0aa8a92fe5b297dabd9fa5912d21647ec854a499b3d6486"
 ```
 
+`fingerprint` works in both lists; any other certificate is refused then.
+
 ### PearlHash pools
 
 Tested on 2026-09-30 (shares accepted unless noted):
@@ -321,9 +334,10 @@ Tested on 2026-09-30 (shares accepted unless noted):
 | K1Pool | `eu.pearl.k1pool.com:3360` | K1Pool account `Kr_….worker` |
 
 The login is `wallet.worker` (or `wallet/worker`); `-w` / a pool's
-`worker` field overrides the worker part. Shares are sent compressed
-(`plain_proof_zst`, about 3 KB); 2Miners, Suprnova, K1Pool and Kryptex take
-only uncompressed proofs (about 136 KB), so the miner switches to
+`worker` field overrides the worker part, and without either the worker is
+`default`. Shares are sent compressed (`plain_proof_zst`, about 3 KB);
+2Miners, Suprnova, K1Pool and Kryptex take only uncompressed proofs (about
+136 KB at `k` 8192, twice that at 16384), so the miner switches to
 `plain` for such a pool after its first rejection, or when a compressed
 share gets no answer for 15 s (Kryptex ignores them), and sends the waiting
 shares again. `pool.proof = "plain"` (`--proof plain`) makes that the
@@ -386,9 +400,10 @@ A GPU's number (GPU0, GPU1, …) is its place on the PCI bus, the order of
 `nvidia-smi` and of `cavaminer devices`, and the same everywhere: `-d`,
 the menu, the web interface, the API, the logs, `/summary` and Prometheus.
 A card added in a slot before the others shifts the numbers, but the
-saved settings belong to the cards: each GPU's power limit, clocks and
-offset are saved with its UUID (which stays with the card) and its slot
-(PCI address), and checked at every start:
+saved settings belong to the cards: each GPU's settings (power limit and
+ceiling, clocks, offset, fans, temperature limit, kernel) are saved with its
+UUID (which stays with the card) and its slot (PCI address), and checked at
+every start:
 
 - the same card in the same slot keeps its settings;
 - a card moved to another slot takes them along (`miner.follow_gpus`,
@@ -397,7 +412,7 @@ offset are saved with its UUID (which stays with the card) and its slot
 - a card of another model never gets the settings of the card that was in
   its slot before;
 - settings of cards no longer in the machine stay in the file, for when
-  they come back.
+  they come back (unless a new card of the same model has taken them over).
 
 What changed is logged and saved (also in the profiles); `cavaminer
 devices` shows each GPU's number, PCI address and UUID, the settings it
@@ -410,17 +425,18 @@ Each GPU has (per profile):
 | setting | |
 |---|---|
 | power limit | set before mining starts (`--power-limit`); on exit the lower of the original and the requested limit stays, so it is never raised behind your back |
-| ceiling (`power_max`) | a hard limit nothing (tuning, the menu) ever goes above; default the power limit given, else the limit the GPU had at start |
+| ceiling (`power_max`) | a hard limit nothing (tuning, the menu) ever goes above; default the power limit given or saved, else the limit the GPU had at start. Set it when later tuning runs should search above the power limit saved now |
 | memory clock | locked while mining (`--mem-clock`); PearlHash needs little memory bandwidth, so a low memory clock gives the cores more of the power budget (see Tuning) |
 | GPU clock | locked while mining (`--gpu-clock`); power and thermal limits still apply |
-| clock offset | the voltage/frequency curve's offset (`--gpu-offset`, undervolting; see Tuning) |
-| clock cap (`gpu_clock_max`) | the highest GPU clock; unlike a lock the clock can still drop. Saved with an offset, so a light load cannot boost the GPU to clocks the offset was never tested at |
+| clock offset | the voltage/frequency curve's offset (`--gpu-offset`, undervolting; see Tuning). A positive one needs a GPU clock lock or a clock cap: without either it is refused, and not applied at the start |
+| clock cap (`gpu_clock_max`) | the highest GPU clock (`--gpu-clock-max`); unlike a lock the clock can still drop. Saved with an offset, so a light load cannot boost the GPU to clocks the offset was never tested at |
 | fan speed (`fan_speed`) | a fixed speed in percent instead of the driver's fan control (`--fan-speed`); see below |
 | temperature limit (`temp_limit`) | the temperature the miner keeps the GPU at or below (`--temp-limit`); see below |
 | kernel, `k`, `m` | which kernel the GPU mines with and its matrix shape (`--kernel`); see Kernels |
 
 On the command line each takes one value for all GPUs or a comma-separated
-list, one per GPU in `-d` order; the menu (Mining → GPUs), the web
+list, one per GPU in `-d` order (`--k` and `--m`: one value for all; per GPU
+`gpu.<GPU>.k` and `.m`); the menu (Mining → GPUs), the web
 interface (Settings) and the API apply them at once. The menu and the web
 interface offer the clocks the driver supports, the power range it allows
 and the kernels the GPU can run. All of them need root (but the kernel)
@@ -432,19 +448,22 @@ its original and requested value).
 `--fan-speed 70` (`fan_speed`) fixes the fans at a speed instead of the
 driver's fan control. A cooler GPU leaks less current: at the same clock
 it draws a few watts less, and under a power limit it clocks a little
-higher. Whoever fixes the fans has to watch the temperature; the miner
-gives them back to the driver 6 °C before the GPU's slowdown temperature,
-while mining is paused, and when it exits.
+higher. The speed must be within the card's range (often 30 to 100 %).
+Whoever fixes the fans has to watch the temperature; the miner gives them
+back to the driver while mining is paused, when it exits, and 6 °C before
+the GPU's slowdown temperature (then until the speed is set again or the
+miner restarts).
 
-`--temp-limit 70` (`temp_limit`) keeps the GPU at or below a temperature:
-above it the GPU clock gets a ceiling just under the clock it runs at,
+`--temp-limit 70` (`temp_limit`, 40 °C to 3 °C below the slowdown
+temperature) keeps the GPU at or below a temperature: above it the GPU clock gets a ceiling just under the clock it runs at,
 which drops by about 1 % (up to 3 % when the GPU is several degrees over)
 every 15 seconds while the GPU stays too hot (never below half the highest
 clock), and rises again by 1 % every 15 seconds once the GPU is 3 °C under
 the limit, until the clock lock or cap of the settings is back. It works
 at every power limit and with clock locks and offsets. Tuning runs switch
 it off while they measure (they watch the temperature themselves and never
-choose a setting hotter than the limit).
+choose a setting hotter than the limit, or than their own `temp_max` where
+that is set).
 
 ### Kernels
 
@@ -460,7 +479,9 @@ and which one is best depends on the GPU and on where it runs:
 | `mma17h` | all | both operands from memory, with cache policies: needs the memory clock. The default on RTX 40 and other GPUs |
 | `mma17` | all | both operands from memory |
 
-`kernel = "auto"` (the default) picks by GPU model. `k` (the matrices'
+(`mma17p`, `mma23h` and `mma23p` are variants of these for experiments,
+`mma50` and `mma50s` slow ones.) `kernel = "auto"` (the default) picks by
+GPU model. `k` (the matrices'
 common dimension) and `m` (rows per attempt) are chosen by the kernel for
 the GPU's cache size unless set. Each GPU can have its own kernel and
 shape: `--kernel mma52,mma23` (one per GPU), `gpu.0.kernel`, the menu and
@@ -535,7 +556,8 @@ start, as xmrig does; without root it says which command reserves them.
 `/etc/sysctl.d/60-cavaminer-hugepages.conf`, so they are reserved at boot,
 before memory fragments. Without reserved huge pages the dataset asks for
 transparent huge pages (THP `always` or `madvise`), which recovers part of
-the loss. With `randomx.pages_1gb` (`--rx-1gb-pages`) the dataset goes on
+the loss. `cavaminer hugepages` counts the pages a running miner holds as
+reserved. With `randomx.pages_1gb` (`--rx-1gb-pages true`) the dataset goes on
 three 1 GiB pages (reserved at start as root; at boot: `hugepagesz=1G
 hugepages=3` on the kernel command line).
 
@@ -545,7 +567,16 @@ As root on AMD Zen 2 to Zen 5 (Zen 4: the Ryzen 7000 desktop and 7040 /
 8040 mobile parts; other Zen 4 models are left alone) and on Intel CPUs
 the miner sets the few prefetch-related CPU registers that xmrig's "MSR
 mod" sets (+11 % on a Zen 2 Threadripper, +4 % on Zen 3 to 5, +8–12 % on
-Intel) and restores them on exit. `randomx.msr = false` (`--rx-msr false`) leaves them alone.
+Intel) and restores them on exit. This is Linux only and needs the kernel
+module `msr`, which many distributions do not load by themselves (the log
+then says "cannot open /dev/cpu/0/msr"):
+
+```sh
+sudo modprobe msr                                       # now
+echo msr | sudo tee /etc/modules-load.d/msr.conf        # at every boot
+```
+
+`randomx.msr = false` (`--rx-msr false`) leaves the registers alone.
 
 ### Maximum CPU clock
 
@@ -565,11 +596,12 @@ amd-pstate) there are only the P-states, and the boost clocks above them
 ignore the limit, so a cap also turns boost off (per core where the
 kernel allows, else for all CPUs): a Ryzen 9 5950X then runs at its
 3400 MHz base clock, 92 % of the hashrate with 21 % more hashes per
-joule. The original limits come back when mining stops, while it is
-paused and after a crash. With profiles and a schedule the cap can depend
+joule. The original limits come back when mining stops and while it is
+paused. (A miner that is killed cannot restore them, nor the MSR registers:
+the next one does at its start, and so does a reboot.) With profiles and a schedule the cap can depend
 on the time of day or the electricity price; the setting applies at
 once. A tuning run of the CPU measures yours (see Tuning);
-`cavaminer --rx-max-freq 4000 rx-bench` tests one value offline.
+`sudo cavaminer --rx-max-freq 4000 rx-bench` tests one value offline.
 
 ## Tuning
 
@@ -611,7 +643,7 @@ wherever a run is started:
 | | |
 |---|---|
 | settings | `tune.<field>` — `[tune]` in the settings file, `cavaminer config set tune.goal efficiency` |
-| at the start | `--tune [GOAL]` starts a run a minute after the start; `--tune-<field> <value>` |
+| at the start | `--tune [GOAL]` (or `--tune-preset`) starts a run a minute after the start, `--tune-<field> <value>` describes it. The run comes once, not again when the miner restarts itself afterwards (another profile, `ctl restart`) |
 | running miner | `cavaminer ctl tune [GOAL] --<field> <value>` |
 | API | `POST /api/v1/tune` with `{"<field>": "<value>", …}` |
 | web interface, menu | Tuning: the fields as a form, with what the run would do beside it |
@@ -623,7 +655,9 @@ itself (the options of `--tune` and `ctl tune`, the API's body), a
 The saved tuning settings are what the Tuning page and the menu show and
 edit, so `cavaminer ctl tune` alone starts the run you see there, and any
 field can be changed for one run without saving it. (Start on the web page
-saves the form first; the menu saves each change as it is made.)
+saves the form first; the menu saves each change as it is made.) A GPU's run
+needs root, also one that changes nothing in the end: every measurement sets
+the power limit.
 
 | field | default | |
 |---|---|---|
@@ -635,10 +669,10 @@ saves the form first; the menu saves each change as it is made.)
 | `clock` | `search` | the GPU clock locks: `keep`, `search`, `1000..`, or `none,1500,1400`, `1200..1800/50` (MHz) |
 | `offset` | `keep` | the clock offset (undervolting): `keep`, `none`, `search`, or the search's end and step `..800/25` (MHz) |
 | `offset_margin` | `50` | the offset kept stays this far below the highest one without errors (MHz) |
-| `cpu_clock` | `search` | on the CPU, its maximum clocks: `search`, `3000..`, `4500,4000`, `3000..5000/250` (MHz), or `keep` |
+| `cpu_clock` | `search` | on the CPU, its maximum clocks: `search`, `3000..`, `4500,4000`, `3000..5000/250` (MHz), or `keep`; no maximum is always measured too, as the reference |
 | `method` | `staged` | `staged`: each setting in turn, as far as the goal needs; `grid`: every combination of the values |
-| `window` | `30` | seconds each setting is measured |
-| `settle` | `auto` | seconds before each measurement; `auto`: half the window, 8 s at least (10 s on the CPU) |
+| `window` | `30` | seconds each setting is measured (5 to 600) |
+| `settle` | `auto` | seconds before each measurement (1 to 600); `auto`: half the window, 8 s at least (always 10 s at least on the CPU) |
 | `temp_max` | `auto` | settings hotter than this (°C) are measured but never chosen; `auto`: the GPU's temperature limit |
 | `apply` | `true` | apply and save what the goal chooses; `false`: only measure, the settings from before return |
 | `profiles` | `none` | profiles that get the choice of a goal of their own: `default` (`max` = hashrate, `balanced` = balance, `efficient` = efficiency), `night=power:200,day=hashrate`, or both (`default,night=power:200`; `default,balanced=balance:85` gives one of the three another goal) |
@@ -661,13 +695,17 @@ What a setting's field can say:
 | `keep` | as it is: nothing is tried, the run measures with what is set |
 | `search` | the tuner's own candidates and its search, as far as the goal needs them |
 | `a..b` | the same search within bounds; either end may be left out (`7001..`, `..450`) |
-| values | exactly these: `300,350,400`, a range with a step (`200..450/25`; `../5` is the whole range in 5 W steps), and the words `default` (the driver's memory clock), `none` (no clock lock, no maximum CPU clock), `max` and `min` (the highest and lowest power limit). A single value is fixed for the run |
+| values | exactly these: `300,350,400`, for power and clocks also a range with a step (`200..450/25`; `../5` is the whole range in 5 W steps; not for `memory`), and the words `default` (the driver's memory clock), `none` (no clock lock, no maximum CPU clock), `max` and `min` (the highest and lowest power limit). A single value is fixed for the run |
 
 A value a GPU does not take (a memory clock it does not list, a power
 limit above its ceiling, a kernel of another architecture) is left out
 for that GPU — the plan and the log say which — so one list can serve a
 rig of different cards; a GPU with no value left is skipped with a
-message.
+message. A clock lock becomes the next lower clock the driver lists; with a
+clock offset, locks above the highest clock the offset was tested at are
+left out. Clock locks given to a staged run are tried at the lowest power
+limit, after the limits without a lock (one single lock holds for all
+points); a grid tries them at every limit.
 
 The goals:
 
@@ -683,7 +721,11 @@ The goals:
 The presets are the runs most people want, each a set of field values
 (`--tune-preset`, `ctl tune --preset`, `"preset"` in the API, the Quick
 setups of the web page, `r` in the menu); fields given with a preset
-still override it:
+still override it. A preset also sets every other field that says what is
+tried and what happens with the result (every GPU, `staged`, applied, no
+profiles, unless the table says otherwise); the window, the settle time,
+`temp_max` and `offset_margin` (and the goal of `sweep` and `cpu`) come from
+the saved tuning settings:
 
 | preset | fields | |
 |---|---|---|
@@ -714,17 +756,20 @@ needs the fewest measurements:
    idle clock, a seventh of the hashrate for a third of the power); that
    limit is the lower end of everything the run measures;
 2. the kernels (`kernel`), each at the power limits the goal cares about:
-   the highest for `hashrate`, the lowest for `efficiency`, both for
-   `balance`, `rate` and `knee`. Within the noise the miner's own choice
-   stays;
+   the highest for `hashrate`, the lowest for `efficiency`, that limit for
+   `power`, both ends for `balance`, `rate`, `knee` and runs with profiles.
+   Within the noise (0.5 %) the miner's own choice stays. Where the fastest
+   and the most efficient kernel differ, the top is measured with the one
+   and the curve with the other;
 3. the memory clock (`memory`): `search` tries the driver's default and
    every clock it lists except the idle one, at the power limit where the
    goal decides — the highest for `hashrate`, `balance`, `rate`, `knee` and
    runs with profiles, the given one for `power`, the lowest for
-   `efficiency` — by hashrate where only the hashrate counts, else by
-   efficiency (at one power limit: the same hashrate for less power). `7001..` tries no
-   clock below 7001 MHz, for a GPU that also drives a desktop, which a low
-   memory clock slows down;
+   `efficiency` — by hashrate for `hashrate`, `power` and runs with
+   profiles, else by efficiency (at one power limit: the same hashrate for
+   less power). `7001..` tries no clock below 7001 MHz (but always the
+   default), for a GPU that also drives a desktop, which a low memory clock
+   slows down;
 4. the clock offset search (`offset = search`; outside the safe range, see
    below). Where the hashrate counts it runs at the highest power limit,
    where the efficiency counts at the lowest (lower clocks take a larger
@@ -739,25 +784,29 @@ needs the fewest measurements:
    row, both only as far as the goal needs: `hashrate` needs the top
    alone, `balance` stops where the hashrate falls under its share. Limits
    and locks given as values are all measured. Down the curve the next
-   lower memory clock gets another try every few points: it starts to pay
-   where the cores need less of the memory's speed. With an offset search
+   lower memory clock gets another try every few points (not for `hashrate`
+   and `power`): it starts to pay where the cores need less of the memory's
+   speed. With an offset search
    the power limits are measured under the offset found at the top, the
    lowest limit and the clock locks under the one found at the bottom
    (for `efficiency` only these: its choice is at the low end);
 6. the goal chooses among the curve; the choice is applied, measured once
-   more and saved in the running profile.
+   more (unless it was the last point measured) and saved in the running
+   profile. If it does not hold, the settings from before return.
 
 A **grid** run (`method = grid`) measures every combination of the values
 of every setting tried — kernels × memory clocks × power limits × clock
-locks, the offset search first — and the goal chooses among all of them.
+locks (`search`: none and up to eight, 5 % apart), the offset search first —
+and the goal chooses among all of them.
 It makes no assumptions about your hardware and takes the longest: the
 plan says how many measurements that is.
 
 A run saves what it was asked to try, and what it had to change on the way
 (an offset it lowered, a clock lock it lifted): a kernel scan saves the
 kernel, a run with `power = keep` leaves the power limit setting alone.
-A clock lock in place is lifted for the run when the power limit or the
-clock offset is tried (the limit could not move the clock under it).
+A clock lock in place is lifted for the run when the power limit, the clock
+lock or the clock offset is tried (the limit could not move the clock under
+it).
 `apply = false` changes nothing on the device and puts the settings from
 before back (profiles named in `profiles` are still saved): the
 run is a sweep, its results are kept (its goal only marks a choice among
@@ -769,14 +818,19 @@ highest hashrate), `balanced` (the most efficient with 90 % of it) and
 electricity price rule (`electricity.action = "profile:efficient"`) or a
 click.
 
-Without an offset search an offset already in place stays as it is. With
-an offset every point runs with self-checks; a point that computes wrong
+Without an offset search an offset already in place stays as it is, with its
+clock cap, which then limits the whole run; `offset = none` takes both away.
+With an offset every point runs with self-checks; a point that computes wrong
 results is measured again at a lower offset, and that lower offset is what
 the point is saved with. Points hotter than `temp_max` are measured but
 never chosen, a point that comes within 5 °C of the slowdown temperature
 is cut short. A measurement during which the pool had no job is taken
-again. No run sets a power limit above the ceiling (`power_max`). If a run
-fails or is cancelled, the settings from before return.
+again. No run sets a power limit above the ceiling (`power_max`; without
+one, the power limit saved: set `power_max` to let later runs search
+higher). While a run goes on, the GPU's power limit, clocks and kernel cannot
+be changed by hand. If a run fails or is cancelled, the settings from before
+return; so they do when the miner is stopped or restarted meanwhile, also by
+the schedule or the electricity price, and what the run measured is lost.
 
 An offset too high does not always show as wrong results: a kernel can get
 stuck on the GPU for good (see [the watchdog](#clock-offset-undervolting)),
@@ -794,8 +848,9 @@ Every run is kept with all its points (the latest 20 per device,
 `cavaminer.tune.json`), and a kept run can be used again without measuring
 again:
 
-- any point can be applied: all of its settings are set and saved, in the
-  running profile or in another one for when that profile runs;
+- any point that was not rejected (too hot, wrong results) can be applied:
+  all of its settings are set and saved, in the running profile or in
+  another one for when that profile runs;
 - any goal can choose from it: the run that found your `balance` setting
   also knows your most efficient one, and the one for 300 W;
 - profiles can be saved from it (`default`, names with goals, or both).
@@ -807,7 +862,8 @@ marked, "Show its choice" for any goal, Apply, "Save profiles…" and
 Forget. In the menu: ↓ past the actions into the results, ←→ the devices,
 `[` `]` older and newer runs, `o` sort, `g` graphs, Enter applies the
 point, `s` saves it in a profile, `a` moves to the point a goal chooses,
-`p` saves profiles, Del twice forgets the run. From the command line:
+`p` saves profiles, Del twice forgets the run, `c` cancels the runs going
+on. From the command line:
 
 ```sh
 ./cavaminer ctl results                              # the kept runs of every device
@@ -827,8 +883,8 @@ with its points; `?pick=<goal>` says what a goal would choose),
 
 The results of the tools of earlier versions — auto-tune and scan runs
 (`cavaminer-tune.json`), power sweeps (`cavaminer-sweeps.json`), the CPU
-clock sweep — are read into the kept runs the
-first time this version starts; the old files stay where they are.
+clock sweep, the optimizer of 0.36 — are read into the kept runs the first
+time this version starts; the old files stay where they are.
 
 ### Clock offset (undervolting)
 
@@ -877,8 +933,10 @@ The watchdog: computing errors can also leave a kernel stuck on the GPU
 idle power, the driver reports nothing). Nothing but the end of the
 process ends such a kernel, so a GPU that returns no result for 30 seconds
 makes the miner restart itself, with a saved offset lowered by two steps
-first. That works for every reason a kernel may get stuck, with or without
-an offset. A tuning run that was going on then continues after the
+first (one given on the command line stays lowered until you start the miner
+again). That works for every reason a kernel may get stuck, with or without
+an offset. A kernel that crashes instead lowers the offset the same way and
+only its GPU starts again; the miner restarts when that fails three times. A tuning run that was going on then continues after the
 restart, below the offset on trial.
 
 ### The CPU (RandomX)
@@ -899,9 +957,10 @@ from just below the reference's clock in 250 MHz steps to 60 % of it, at
 least 2000 MHz (acpi-cpufreq: its P-states, each with boost off) — about
 45 s per point. All CPUs are capped (they share their voltage); afterwards
 the maximum returns to its setting, unless `apply` makes the goal's choice
-the maximum CPU clock of the running profile, which applies at once.
-`profiles` saves the clock of each profile's own goal (with `default`: no
-maximum for `max`, the most efficient with 90 % of the hashrate for
+the maximum CPU clock of the running profile, which applies at once. A window
+with a pause or a gap in the pool's jobs is measured again.
+`profiles` saves the clock of each profile's own goal (with `default`: the
+highest hashrate for `max`, usually no maximum; the most efficient with 90 % of the hashrate for
 `balanced`, the most hashes per joule for `efficient`). The goals are the
 GPUs' (`rate` in kH/s), and so are the kept runs and what can be done with
 them. Where GPUs mine too, look at their hashrate after a low maximum:
@@ -931,7 +990,8 @@ The miner resets the clock locks and offsets when it exits (Ctrl-C,
 SIGTERM, SIGHUP, a crash); the power limit ends at the lower of its
 original and requested value, so it is never raised behind your back; the
 CPU clock cap and the MSR registers go back to their values. After a hard
-crash, `sudo nvidia-smi -rmc` and `sudo nvidia-smi -rgc` reset the locks;
+crash or `kill -9` nothing is restored (fans set to a fixed speed stay there
+too): `sudo nvidia-smi -rmc` and `sudo nvidia-smi -rgc` reset the locks;
 a clock offset left behind is reset when the next run that sets one
 (`gpu_offset`, or `--gpu-offset 0`) exits.
 Power limits are lost when the driver unloads an idle GPU unless
@@ -942,9 +1002,11 @@ instead: the miner's reset on exit would undo it.
 ## Profiles and schedule
 
 A profile is a named set of settings over the base ones; it stores only
-what differs: which GPUs mine (`none` turns GPU mining off), power limits
-and clocks per GPU, the RandomX threads, CPUs, priority and clock cap,
-`randomx.enabled = false`, pools, anything the settings screen lists. A
+what differs: which GPUs mine (`none` turns GPU mining off), each GPU's
+settings (power limits, clocks, fans, temperature limit, kernel), the
+RandomX threads, CPUs, priority and clock cap, `randomx.enabled = false`,
+pools, every setting marked "profile" in the reference (not the tuning,
+electricity, web access and statistics settings). A
 GPU's clock lock, clock cap or offset left empty in a profile is the base
 settings' one; `none` (or `default`, 0) there is no lock even where the
 base settings have one (the menu and the web interface offer both, "the
@@ -978,9 +1040,10 @@ right one also applies after a restart; a profile chosen in the menu, the
 web interface or the API holds until the next scheduled change;
 `--profile` overrides both. On a change the miner restarts itself with the
 new settings (a few seconds, plus the RandomX dataset). The electricity
-price can also switch to a profile (below). Menu: Automation → Profiles &
-schedule; web interface: Automation; command line: `cavaminer config set
-… --profile night`.
+price can also switch to a profile (below). A profile the schedule or the
+price rule uses cannot be deleted. Menu: Automation → Profiles & schedule;
+web interface: Automation; command line: `cavaminer config set …
+--profile night` (a new name makes the profile).
 
 ## Auto-pause
 
@@ -989,29 +1052,36 @@ been idle for a while:
 
 ```toml
 [[autopause]]
-processes = ["ollama", "vllm", "llama-server"]   # parts of names or command lines; ["*"] = any other program
+name = "llm"          # optional: shown in the log and as the reason of the pause
+enabled = true        # false keeps the trigger without using it (default true)
+processes = ["ollama", "vllm", "llama-server"]   # parts of names or command lines, upper or lower case; ["*"] = any other program
 threshold = 10        # GPU (SM) use in % that counts as activity (default 10)
 combine = "sum"       # "sum" (default): the matching programs' use added up; "max": the busiest one alone
 pause_after = 30      # seconds the use must stay at the threshold before mining pauses (default 0 = at once)
 resume_after = 600    # seconds without activity before mining resumes (default 300)
 interval = 5          # seconds between checks (default 5)
-gpus = "same"         # "same" (default): the GPU the program uses; "all": every GPU
+gpus = "same"         # "same" (default): the GPU the program uses; "all": every GPU that mines
 cpu = false           # also pause RandomX (default false)
-power_limit = 575.0   # optional: power limit while paused, the mining one returns on resume
+power_limit = 575.0   # optional: power limit while paused (at most the ceiling power_max; as root), the mining one returns on resume
 ```
 
 A paused GPU frees its memory for the other program and gets the driver's
-default clocks. The per-program use comes from NVML (as `nvidia-smi pmon`;
+default clocks; its power limit stays unless the trigger sets one. Only GPUs
+the miner mines on are watched, so a trigger's `cpu = true` needs GPU mining
+too. The per-program use comes from NVML (as `nvidia-smi pmon`;
 each program's highest use since the previous check); `cavaminer gpu-procs
 [seconds]` lists the programs using each GPU and how much, for writing
 triggers. Triggers are edited in the menu (Automation → Auto-pause, one
-line of `key=value` pairs), the web interface (Automation) and the API, and
+line of `key=value` pairs such as `processes=ollama,vllm threshold=10
+after=30 resume=600`, the names as above, with `after`, `resume` and `power`
+for the longer ones), the web interface (Automation) and the API, and
 apply at once.
 
 A pause for the price, by auto-pause and by you (`P` in the menu, "Pause"
 in the web interface, `cavaminer ctl pause`) each hold on their own: the
-miner resumes only when none of them pauses it. Your own pause is kept
-across restarts until you resume.
+miner resumes only when none of them pauses it. Your own pause can be for the GPUs
+or the CPU alone (`cavaminer ctl pause gpus`) and is kept across restarts
+until you resume.
 
 ## Electricity price
 
@@ -1028,7 +1098,8 @@ Mining runs while that is at most `max_price` and/or during the
 otherwise `action` applies: `pause` (all mining, the default),
 `pause-gpus`, `pause-cpu`, or `profile:<name>` (the miner restarts into
 that profile while the price is high, a few seconds plus the RandomX
-dataset; pausing is instant and frees the GPUs' memory).
+dataset, and not at all when it was started with `--profile`; pausing is
+instant and frees the GPUs' memory).
 
 ```toml
 [electricity]
@@ -1046,8 +1117,10 @@ With `grid` (31 Danish grid companies: `radius`, `cerius`, `n1`,
 `konstant`, `trefor`, `trefor-oest`, `dinel`, `rah`, `elnet-midt`, `noe`, …)
 the price is what a Danish household pays: the grid company's hourly C
 tariff plus Energinet's transmission and system tariffs and the
-electricity tax, from Energi Data Service, refreshed twice a day. Other
-examples:
+electricity tax, from Energi Data Service, refreshed twice a day. It goes
+with any source that gives prices in DKK (`nordpool` with `currency =
+"DKK"`, say), but not with `stromligning`, whose prices have the tariffs in
+them already. Other examples:
 
 ```toml
 [electricity]                    # Sweden, Nord Pool, 15-min prices in SEK
@@ -1072,16 +1145,17 @@ max_price = 0.15
 
 `max_price` alone mines whenever the price is at most the limit;
 `cheapest_hours` alone mines the cheapest N hours of every day; with both,
-either is enough. `missing = "pause"` treats an unknown price as too
+either is enough. The cheapest hours need prices of the whole day: with a
+real-time source or a plain "price now" use `max_price`. `missing = "pause"` treats an unknown price as too
 expensive (the `action` applies) while no price is known for now
 (default: mine). `timezone` overrides the market's time zone for the
 tariff times and the days of `cheapest_hours`. `enabled = false` keeps the
 settings without using them.
 
 **Your own source**: `provider = "url"` with `url = "https://…"`, or
-`provider = "command"` with `command = "…"` (run with `sh -c`, 60 s limit).
-The answer is either a number (the price now, polled every `interval`
-minutes, default 5), `{"price": 1.23}`, or a list of intervals:
+`provider = "command"` with `command = "…"` (run with `sh -c`, on Windows
+`cmd /C`; 60 s limit), asked every `interval` minutes (default 5). The
+answer is either a number (the price now), `{"price": 1.23}`, or a list of intervals:
 
 ```json
 [{"start": "2026-10-11T12:00:00Z", "end": "2026-10-11T13:00:00Z", "price": 0.42},
@@ -1095,11 +1169,12 @@ further away.) The same additions and VAT apply.
 Day-ahead prices are fetched every 10 minutes from 12:45 market time until
 tomorrow's are in, otherwise every 6 hours; real-time sources every 5
 minutes; after a failure the miner tries again after 1, 2, 5, 10, 20 and
-then every 30 minutes. Prices are cached in `cavaminer.prices.json`, so a
-restart decides at once and a short outage of the source does not matter.
+then every 30 minutes (a changed source or token is tried at once). Prices
+are cached in `cavaminer.prices.json`, so a restart decides at once and a
+short outage of the source does not matter.
 The menu (Automation → Electricity price, shortcut `e`) and the web
 interface (Electricity) show the price now, the decision and until when
-it holds, a chart of today and tomorrow (green = mining) and all the
+it holds, a chart from yesterday to tomorrow (green = mining) and all the
 settings (applied at once); `cavaminer prices` prints the coming intervals
 with the settings applied, `cavaminer prices --list` the providers and
 the Danish grid companies.
@@ -1174,19 +1249,22 @@ Every settings screen comes from the same list of settings the web
 interface, the API and `cavaminer config` use: Enter edits — on a setting
 with a list of values (price source, area, grid company, clocks, …) it
 opens the list with what each value means: type to filter, ↑↓ and Enter
-choose, "other value…" where the list may be incomplete — ←→ steps through
-the list, Del (or Backspace) goes back to the default, `[` `]` switch between the base
-settings and the profiles (a profile stores only what differs, and a
-profile that is not running takes its settings when it runs). Settings
-marked "restart" apply after Restart.
+choose, "other value…" where the list may be incomplete; on an on/off
+setting it switches — ←→ steps through the list, Del (or Backspace) goes
+back to the default. Where a profile can hold the settings, `[` `]` switch
+between the base settings and the profiles (a profile stores only what
+differs, and a profile that is not running takes its settings when it
+runs); the screens open on the profile that is running, and settings no
+profile can hold are marked "all profiles". Settings marked "restart" apply
+after Restart.
 
 | screen | keys |
 |---|---|
-| everywhere | Tab menu, `P` pause / resume all mining (kept until resumed), `?` or F1 help, `q` quit, Ctrl-L redraw; shortcuts `d` dashboard, `s` GPU settings, `p` profiles, `a` auto-pause, `u` tuning, `e` electricity, `l` log (a screen's own keys come first: `a` and `e` on profiles, `e` and `l` on auto-pause and the pools, `s` `a` `p` in the tuning results) |
+| everywhere | Tab menu, `P` pause / resume all mining (kept until resumed), `?` or F1 help, `q` quit (asks first; Ctrl-C does not), Ctrl-L redraw; shortcuts `d` dashboard, `s` GPU settings, `p` profiles, `a` auto-pause, `u` tuning, `e` electricity, `l` log (a screen's own keys come first: `a` and `e` on profiles, `e` on auto-pause and the pools, `s` `a` `p` in the tuning results) |
 | GPUs | ↑↓ select, ←→ or `[` `]` profile, Enter edit (clocks, kernel, k, m: a list of the values the GPU takes) |
 | settings groups | ↑↓ select, Enter edit or list, ←→ next value, Del or Backspace default, `[` `]` profile |
-| pools | ↑↓←→ cell, Enter edit, `+` add, Space on/off, Shift+↑↓ (or `K`/`J`) move, `x` delete |
-| profiles & schedule | ↑↓ select, Enter run the profile now, `e` edit its settings, `n` new profile, `+` schedule entry, `x` delete |
+| pools | ↑↓←→ cell, Enter edit, `+` add, Space on/off, Shift+↑↓ (or `K`/`J`) move, `x` delete, `[` `]` profile (a TLS fingerprint is set in the web interface or the settings file) |
+| profiles & schedule | ↑↓ select, Enter run the profile now (asks first), `e` edit its settings or a schedule entry, `n` new profile, `+` schedule entry, `x` delete |
 | auto-pause | ↑↓ select, `+` add, `e` edit, `t` on/off, `x` delete |
 | tuning | ↑↓ setting, Enter edit or list (on an action: start, plan, preset, defaults; a run with an offset search: Enter twice), ←→ next value, Del default, `r` preset, `c` cancel the runs; ↓ past the actions into the results (at the run's choice): ←→ device, `[` `]` older/newer run, `o` sort, `g` graphs, Enter apply that point, `s` save it in a profile, `a` the row a goal chooses (`power:300`), `p` save profiles (`default`, or `night=power:300,…`), Del twice forgets the run, ↑ from the first row or Esc back |
 | log | ↑↓ PgUp PgDn scroll, End follow |
@@ -1208,9 +1286,9 @@ phone.
 
 | page | |
 |---|---|
-| Dashboards | your own: tabs, each a grid of widgets — a value with a sparkline, charts of any metrics over 1 hour to 1 year (with event markers), the GPU table, the CPU (hashrate, power, efficiency), the electricity price, controls (pause, resume, profile, restart), events, the log. "Edit dashboard" adds, moves, resizes and removes widgets and dashboards |
-| Miners | controls, PearlHash and RandomX state, the GPU and CPU tables with their tuning, the electricity decision, version and uptime |
-| Statistics | any metrics over any range as a chart, the events in it, CSV export |
+| Dashboards | your own: tabs, each a grid of widgets — a value with a sparkline, charts of any metrics over 1 hour to 1 year (with event markers), the GPU table, the CPU (hashrate, power, efficiency), the electricity price, controls (pause, resume, profile, restart), events, the log. "Edit dashboard" (admins) adds, moves, resizes and removes widgets and dashboards. They are kept with the statistics (`stats.enabled`) and are the same for every login |
+| Miners | controls, PearlHash and RandomX state, the GPU table with the tuning in place, the CPU table, the electricity decision, version and uptime |
+| Statistics | any metrics over the last hour, 6 or 24 hours, 7 or 30 days or year as a chart, the events in it, CSV export |
 | Electricity | the price now, the decision, the price chart from yesterday to tomorrow, the provider's notes and all the price settings |
 | Settings | every setting but the tuning settings (they are the Tuning page's form), per profile, with its help; GPU settings applied at once (clocks from the driver's list, power limits with their range, clock offset, fans, temperature limit, kernel); "Choose CPUs…" for RandomX |
 | Pools | the pool lists of each algorithm and profile: order, on/off, logins, TLS fingerprints |
@@ -1237,7 +1315,9 @@ sudo ./cavaminer token add home-assistant    # an API token for scripts and Home
 ./cavaminer config set web.tls true          # HTTPS (a self-signed certificate is made; or web.cert / web.key)
 ```
 
-Users are `admin` (everything) or `viewer` (read only, no secrets).
+Users are `admin` (everything) or `viewer` (read only, no secrets);
+`cavaminer user add` makes an admin unless `--role viewer` is given, the
+Account page and the API a viewer unless told otherwise.
 Passwords are stored as PBKDF2 hashes, tokens as SHA-256 hashes, both in
 `cavaminer.auth.json` (readable by its owner only); logins last
 `web.session_hours` (a week) and survive restarts; five failed logins
@@ -1271,12 +1351,12 @@ or code generators). In short:
 | pools | `GET /pools`, `PUT /pools/pearl` and `/pools/randomx` |
 | profiles | `GET /profiles`, `POST /profiles`, `DELETE /profiles/<name>`, `POST /profiles/<name>/run`, `PUT /schedule` |
 | auto-pause | `GET/PUT /autopause` |
-| control | `POST /pause` (`{"what": "all|gpus|cpu"}`), `POST /resume`, `POST /restart`, `POST /stop` |
+| control | `POST /pause` (`{"what": "all\|gpus\|cpu"}`), `POST /resume`, `POST /restart`, `POST /stop` |
 | tuning | `GET /tune` (the fields, presets, every device's state, limits and runs), `POST /tune` (start a run: `{"preset": "full", "goal": "balance:85", "kernel": "search", "power": "200..450", …}`; an empty body runs the saved tuning settings; `"plan": true` only says what it would do), `DELETE /tune[?device=…]` (cancel), `GET /tune/<device>/runs/<time>[?pick=<goal>]`, `DELETE /tune/<device>/runs/<time>`, `POST /tune/apply` (`{"device": 0, "point": "efficiency"}`: a point's number, `best` or a goal; `profile`, `profiles`); `<device>`: a GPU number, UUID or PCI address, or `cpu` |
 | RandomX CPUs | `GET /cpu` (the CPU's layout), `GET /cpu/plan?threads=&per_socket=&affinity=` (the CPUs the threads would get) |
 | electricity | `GET /electricity`, `GET /electricity/providers` |
 | statistics | `GET /history?metrics=a,b&from=&to=&points=`, `GET /metrics` (the recorded metrics), `GET /events`, `GET /log?lines=`, `GET/PUT /dashboards` |
-| accounts | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`, `POST|PUT|DELETE /auth/totp`, `GET/POST /users`, `PUT/DELETE /users/<name>`, `GET/POST /tokens`, `PUT/DELETE /tokens/<name>` |
+| accounts | `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`, `POST\|PUT\|DELETE /auth/totp`, `GET/POST /users`, `PUT/DELETE /users/<name>`, `GET/POST /tokens`, `PUT/DELETE /tokens/<name>` |
 
 Outside the API: `GET /summary` is the plain JSON snapshot HiveOS reads
 (hashrate, shares, per-GPU hashrate, power, temperature, fan, clocks, the
@@ -1292,7 +1372,10 @@ counters named `cavaminer_…`: `hashrate{algo}`, `gpu_hashrate`,
 `name` labels), `shares_total{algo,result}`, `electricity_price{unit}`,
 `electricity_mining`, `electricity_gpu_cost_per_hour{currency}`,
 `electricity_cost_per_hashrate{currency}`, `devfee_active{algo}`,
-`devfee_shares_total{algo,result}` and `uptime_seconds`.
+`devfee_shares_total{algo,result}` and `uptime_seconds`. `algo` is
+`pearlhash` (hashrates in MAC/s) or `randomx` (H/s), `result` is `accepted`,
+`rejected`, `stale` or `invalid` (RandomX has no `invalid`, the dev fee only
+the first two); the `electricity_…` ones are there while a price is known.
 
 ## Home Assistant
 
@@ -1301,22 +1384,23 @@ a Home Assistant integration: copy that folder into Home Assistant's
 `config/custom_components/`, restart Home Assistant, add "CavaMiner"
 (Settings → Devices & services) with the miner's address and an API token
 (`cavaminer token add home-assistant`; the miner's `miner.api` must be
-reachable from Home Assistant). It makes sensors of everything the status
-has (hashrates, shares, every GPU's power, temperature, fan, clocks,
+reachable from Home Assistant). It makes sensors of the status (hashrates, shares, every GPU's power, temperature, fan, clocks,
 efficiency and state, the CPU and its power, the electricity price and
 decision, the profile; the dev fee as a binary sensor), a mining switch (pause/resume), a
 profile select, buttons for a restart and for tuning runs (the saved
 tuning settings, the usual presets, cancel), each GPU's power limit,
 ceiling, clock locks, clock cap and offset,
-fan speed and temperature limit as numbers and its kernel as a select, and
-an entity for every setting of the miner (switch, number, select or text by
-type; the kernel and tuning settings disabled by default). The lists (pools, schedule, auto-pause triggers) are sensors
+fan speed and temperature limit as numbers and its kernel as a select (of
+the profile running), and an entity for every base setting of the miner
+(switch, number, select or text by type; the kernel and tuning settings
+disabled by default; the price source's API token only through the service
+below). The lists (pools, schedule, auto-pause triggers) are sensors
 with the entries as an attribute. Any setting can be changed with the
 service `cavaminer.set_setting` (key, value — a list for the lists —,
 optional profile); also `cavaminer.pause`, `resume`, `restart`,
 `run_profile`, `tune` (a tuning run with its fields), `tune_cancel` and
-`tune_apply`. Its own README has the
-details.
+`tune_apply`; with several miners in Home Assistant each acts on all of them
+unless `entry_id` names one. Its own README has the details.
 
 ## Command line: config and ctl
 
@@ -1328,6 +1412,7 @@ miner controlled through its API:
 ./cavaminer config set electricity.max_price 1.5     # saved; a running miner reads it within seconds
 ./cavaminer config set randomx.threads 24 --profile night
 ./cavaminer config set gpu.0.power_limit 400         # GPU 0 (a GPU number, UUID or PCI address)
+./cavaminer config set gpu.0.power_limit 300 --profile night   # … in a profile
 ./cavaminer config unset electricity.max_price
 ./cavaminer config set schedule '[{"cron": "0 22 * * *", "profile": "night"}]'   # lists as JSON
 ./cavaminer config get pools.pearl                   # (pools.randomx, schedule, autopause)
@@ -1338,10 +1423,15 @@ miner controlled through its API:
 ./cavaminer config set tune.window 45                # a tuning setting: what a run uses when its request says nothing else
 ./cavaminer ctl set gpu.0.power_limit 380            # through the running miner's API (applied at once)
 ./cavaminer ctl set gpu.1.kernel mma23               # GPU 1 starts again with that kernel
+./cavaminer ctl set gpu.0.power_limit 300 --profile night   # in a profile (applied at once when it runs)
 ```
 
-`ctl` talks to the running miner's API (its address from the settings);
-with users set up it needs a token (`--token` or `CAVA_TOKEN`). The keys
+`config get`, `set` and `unset` take `--profile` too; without it they and
+`ctl set` mean the base settings, so while a profile runs a GPU setting made
+without `--profile` is saved for when the base settings run. `ctl` talks to
+the running miner's API at `miner.api` of the settings file (an `--api` on
+the miner's own command line is not known to it); with users set up it needs
+a token (`--token` or `CAVA_TOKEN`). The keys
 are those of `config list --all` (also the command-line names, e.g.
 `rx_threads`).
 
@@ -1354,16 +1444,17 @@ CPU's package power from its RAPL counters), the electricity price, limit
 and decision, what the GPUs' electricity costs (`electricity.gpu_cost`,
 per hour, and `pearl.cost_per_hashrate`, per TH/s per day: the cost side
 of mining's "hashprice"), and pauses — plus events (starts, restarts,
-pauses, profile changes, price decisions, tuning results, settings
-changes) — in `cavaminer.stats.db` (SQLite). Older samples become
+stops, pauses, profile changes, price decisions, tuning results, settings
+changes, stuck or crashed GPUs, dev-fee windows) — in `cavaminer.stats.db` (SQLite). Older samples become
 averages (`stats.downsample`, default `1d:1m, 14d:15m, 180d:1h, 2y:1d`:
 after a day 1-minute averages, after two weeks 15-minute ones, …, min and
-max kept), samples older than `stats.retention` go (default `unlimited`;
-e.g. `90d`, `6m`, `2y`), and the file stays under `stats.max_size`
-(default `1GB`; the oldest samples go first and the space is freed). The
+max kept), samples and events older than `stats.retention` go (default
+`unlimited`; e.g. `90d`, `6m`, `2y`; `m` is months here, minutes in a
+resolution), and the file stays under `stats.max_size` (default `1GB`; the
+oldest samples and events go first and the space is freed). The
 web interface's charts, the Statistics page (with CSV export) and the
 API's `/history` read them; `stats.enabled = false` turns the
-recording off.
+recording off (after a restart).
 
 ## Dev fee
 
@@ -1383,8 +1474,8 @@ a "dev fee" badge, and `/api/v1/status` (`devfee`), Prometheus
 it; its shares are counted apart from yours. The dev-fee connections go
 over TLS, with the certificate pinned, to `prl.devfee.cavalius.net` and
 `xmr.devfee.cavalius.net` (port 443). If they cannot be reached, or send
-no job within 10 seconds, the miner keeps mining for you and tries again
-100 minutes of mining later; RandomX skips the dev fee when its pool works
+no job within 10 seconds, or the connection ends during the minute, the
+miner mines for you and tries again 100 minutes of mining later; RandomX skips the dev fee when its pool works
 on another seed than yours (a coin other than Monero), so the dataset is
 never rebuilt for it. A dry run (`--dry-run`) has no dev fee.
 
@@ -1405,9 +1496,9 @@ Mining and pools:
 | `-p, --password` | `x` | PearlHash pool password, for pools without one of their own (sent with the login when it is not `x`) |
 | `-d, --devices` | `all` | GPU numbers, e.g. `0,1` (the order of `nvidia-smi` and `cavaminer devices`), or `none` |
 | `--proof` | `zst` | share encoding: `zst` (about 3 KB) or `plain` (about 136 KB) |
-| `--job-timeout` | `180` | reconnect when the pool sends no job for this many seconds (at least 30) |
+| `--job-timeout` | `180` | reconnect when the pool sends no job for this many seconds (at least 30; RandomX pools: at least 300) |
 | `--dry-run` | | mine and verify shares without submitting them (no dev fee) |
-| `--rx-url <url>` | | RandomX pool, `host:port` (repeat for failover; replaces the list; `CAVA_RX_POOL`) |
+| `--rx-url <url>` | | RandomX pool, `host:port` or `stratum+ssl://host:port` (repeat for failover; replaces the list; `CAVA_RX_POOL`) |
 | `--rx-user` | | RandomX login (for pools without one): the wallet address; for p2pool any name, `name+N` fixes the share difficulty (`CAVA_RX_USER`) |
 | `--rx-pass` | `x` | RandomX pool password, for pools without one of their own (usually the worker name) |
 | `--rx-enabled` | `true` | RandomX on or off (a profile can switch it off and keep the pools) |
@@ -1430,7 +1521,7 @@ Tuning (a tuning run at the start; each `--tune-<field>` is the tuning field of 
 
 | option | default | |
 |---|---|---|
-| `--tune [goal]` | | start a tuning run a minute after the start, then keep mining with its result; the goal as `--tune-goal` |
+| `--tune [goal]` | | start a tuning run a minute after the start, then keep mining with its result (once: not again when the miner restarts itself afterwards); the goal as `--tune-goal`. The other `--tune-…` options need this one or `--tune-preset` |
 | `--tune-preset <name>` | | a named setup for the fields (and starts the run): `balance`, `hashrate`, `efficiency`, `clocks`, `kernels`, `sweep`, `undervolt`, `full`, `cpu` |
 | `--tune-device` (`--tune-gpu`) | `gpus` | what is tuned: `gpus`, `cpu`, or GPUs by number, UUID or PCI address |
 | `--tune-goal` | `balance:90` | `hashrate`, `efficiency`, `balance[:percent]`, `power:<watts>`, `rate:<TH/s>`, `knee[:percent]` |
@@ -1442,7 +1533,7 @@ Tuning (a tuning run at the start; each `--tune-<field>` is the tuning field of 
 | `--tune-offset-margin` | `50` | the offset kept stays this far (MHz) below the highest one without errors |
 | `--tune-cpu-clock` | `search` | on the CPU, its maximum clocks: `search`, `3000..`, `4500,4000`, or `keep` |
 | `--tune-method` | `staged` | `staged` (each setting in turn) or `grid` (every combination) |
-| `--tune-window` | `30` | seconds each setting is measured |
+| `--tune-window` | `30` | seconds each setting is measured (5 to 600) |
 | `--tune-settle` | `auto` | seconds before each measurement |
 | `--tune-temp-max` | `auto` | settings hotter than this (°C) are never chosen |
 | `--tune-apply` | `true` | apply and save the goal's choice; `false`: only measure |
@@ -1467,7 +1558,7 @@ Settings, output and process:
 | option | default | |
 |---|---|---|
 | `--config` | `cavaminer.toml` | the settings file (everything else is kept next to it) |
-| `--profile` | | run this profile (the schedule and the menu's choice are then ignored; `base` = none) |
+| `--profile` | | run this profile (the schedule, the menu's choice and the electricity price's profile are then ignored; `base` = none) |
 | `--set key=value` | | a setting for this run only (any key of `config list --all`; repeatable) |
 | `--api` | `127.0.0.1:4078` | address of the web interface, API, `/summary` and `/metrics`; `0` = off |
 | `--status-interval` | `30` | seconds between status lines (without the menu; at least 5) |
@@ -1476,19 +1567,19 @@ Settings, output and process:
 | `--no-tui` | | log lines instead of the menu |
 | `--plain` | | plain text: no menu, no colours or other control codes, simple prompts |
 | `-q, --quiet` (`--silent`) | | no output at all (the log still goes to `--log-file`) |
-| `-B, --daemon` (`--background`) | | run in the background |
+| `-B, --daemon` (`--background`) | | run in the background (Linux) |
 | `--pid-file` | | write the process id here (default with `--daemon`: `cavaminer.pid` next to the settings file) |
+| `-h, --help`, `-V, --version` | | all options with their help; the version |
 
 PearlHash kernel (advanced; the defaults are the measured best, change them only for experiments):
 
 | option | default | |
 |---|---|---|
 | `--kernel` | `auto` | the kernel, one for all GPUs or one per GPU (`mma52,mma23`): `auto` = `mma52` on the RTX 50 series, `mma17g` on the RTX 30 series, else `mma17h`; also `mma17`, `mma17p`, `mma23`, `mma23h`, `mma23p`, `mma51`, and the signal-0 experiments `mma50`, `mma50s` (see Kernels; every GPU mines with its own kernel's hash tiles) |
-| `--m` | `0` | rows of A per attempt; 0 = automatic (16384; 8192 with the resident RTX 50 kernels) |
-| `--n` | `65536` | columns of B per job (a wide B amortises the preparation of A) |
-| `--k` | `0` | common dimension, a multiple of 2048; 0 = automatic per GPU (8192 for a kernel that builds its operand in the kernel on an L2 of at least 4 MB, else 4096 on GPUs with a large L2, else 2048) |
-| `--signal` | `63` | the constant signal value of the matrices, -64 to 64 (63 keeps every GPU operand non-negative, which saves energy; the RTX 50 kernels take 63 or 64 only) |
-| `--stages` | `4` | pipeline stages of the GEMM |
+| `--m` | `0` | rows of A per attempt, a multiple of 128; 0 = automatic (16384; 8192 with `mma52` / `mma51`) |
+| `--n` | `65536` | columns of B per job, a multiple of 256 (a wide B amortises the preparation of A) |
+| `--k` | `0` | common dimension, a multiple of 2048; 0 = automatic per GPU: 8192 with `mma52` / `mma51` (with `--m` automatic) and with `mma17g` (4096 on an L2 under 4 MB), else 4096 on an L2 of 32 MB or more, else 2048 |
+| `--signal` | `63` | the constant signal value of the matrices, -64 to 64 (63 keeps every GPU operand non-negative, which saves energy; `mma52` / `mma51` take 63 or 64 only) |
 | `--group` | `0` | raster group size; 0 = from the L2 size |
 | `--local-diff` | | testing: this share difficulty instead of the pool's (with `--dry-run` only) |
 
@@ -1497,14 +1588,14 @@ Commands (each takes `--config`):
 | command | |
 |---|---|
 | `devices` | the GPUs, numbered in PCI bus order, with the CUDA and driver versions, the settings each gets and what the next start would change |
-| `gpu-procs [seconds]` | the programs using each GPU and how much (for auto-pause triggers) |
-| `hugepages [--threads N] [--persist]` | show and reserve the huge pages RandomX needs (as root); `--persist` also reserves them at boot |
+| `gpu-procs [seconds]` | the programs using each GPU and how much, over 3 s by default (for auto-pause triggers) |
+| `hugepages [--threads N] [--persist]` | show and reserve the huge pages RandomX needs (as root; those a running miner holds count); `--persist` also reserves them at boot |
 | `rx-bench [seconds] [--v2]` | an offline RandomX benchmark with the RandomX settings (no pool), 60 s by default; `--v2`: RandomX v2 |
 | `prices [--list]` | the coming electricity prices with the settings applied; `--list`: the providers and Danish grid companies |
-| `config list [--all] [--profile P]`, `config get KEY`, `config set KEY VALUE`, `config unset KEY` | the settings file |
-| `ctl status / pause [all|gpus|cpu] / resume / restart / stop / tune [GOAL] [--preset NAME] [--<field> VALUE]… [--plan] [--status] [--cancel] / results [DEVICE] [--run TIME] [--pick GOAL] [--apply POINT] [--profile NAME] [--profiles LIST] [--forget] / set KEY VALUE` | the running miner, through its API (`--token` or `CAVA_TOKEN` once users exist) |
-| `user add NAME [--role admin|viewer] [--totp] [--local-only]`, `user access NAME local|any`, `user passwd NAME`, `user totp NAME [--off]`, `user del NAME`, `user list` | the web interface's users |
-| `token add NAME [--role …] [--local-only]`, `token access NAME local|any`, `token del NAME`, `token list` | API tokens |
+| `config list [--all]`, `config get KEY`, `config set KEY VALUE`, `config unset KEY` (each with `--profile P`: in that profile) | the settings file |
+| `ctl status / pause [all\|gpus\|cpu] / resume / restart / stop / tune [GOAL] [--preset NAME] [--<field> VALUE]… [--plan] [--status] [--cancel] / results [DEVICE] [--run TIME] [--pick GOAL] [--apply POINT] [--profile NAME] [--profiles LIST] [--forget] / set KEY VALUE [--profile P]` | the running miner, through its API (`--token` or `CAVA_TOKEN` once users exist) |
+| `user add NAME [--role admin\|viewer] [--totp] [--local-only]`, `user access NAME local\|any`, `user passwd NAME`, `user totp NAME [--off]`, `user del NAME`, `user list` | the web interface's users |
+| `token add NAME [--role …] [--local-only]`, `token access NAME local\|any`, `token del NAME`, `token list` | API tokens |
 | `stop [--pid-file F]` | stop the miner running in the background |
 
 ### Settings file
@@ -1520,7 +1611,7 @@ restart (everything else applies at once).
 | `miner.devices` | `all` | profile, restart | GPUs: `all`, a list such as `0,1`, or `none` |
 | `pool.proof` | `zst` | profile, restart | share encoding `zst` or `plain` |
 | `miner.dry_run` | `false` | profile, restart | mine and check shares without sending them |
-| `miner.job_timeout` | `180` | profile, restart | seconds without a new job before reconnecting |
+| `miner.job_timeout` | `180` | profile, restart | seconds without a new job before reconnecting (RandomX pools: at least 300) |
 | `miner.follow_gpus` | `true` | restart | a card moved to another slot keeps its settings |
 | `randomx.enabled` | `true` | profile, restart | RandomX on or off |
 | `randomx.threads` | `auto` | profile, restart | hashing threads: `auto` or a number |
@@ -1531,7 +1622,7 @@ restart (everything else applies at once).
 | `randomx.pages_1gb` | `false` | profile, restart | the dataset on 1 GiB pages |
 | `randomx.msr` | `true` | profile, restart | the MSR tweak |
 | `randomx.max_freq` | `off` | profile | maximum CPU clock in MHz for all CPUs while RandomX mines |
-| `miner.m`, `miner.n`, `miner.k`, `miner.signal`, `miner.kernel`, `miner.stages`, `miner.group` | as the options | profile, restart | the PearlHash kernel (advanced) |
+| `miner.m`, `miner.n`, `miner.k`, `miner.signal`, `miner.kernel`, `miner.group` | as the options | profile, restart | the PearlHash kernel (advanced) |
 | `tune.device`, `tune.goal`, `tune.kernel`, `tune.memory`, `tune.power`, `tune.clock`, `tune.offset`, `tune.offset_margin`, `tune.cpu_clock`, `tune.method`, `tune.window`, `tune.settle`, `tune.temp_max`, `tune.apply`, `tune.profiles` | as the fields (see Tuning) | | the tuning settings: what a tuning run does when its request says nothing else (`[tune]` in the file) |
 | `miner.api` | `127.0.0.1:4078` | profile, restart | where the web interface, API, `/summary` and `/metrics` listen; `0` = off |
 | `web.tls` | `false` | restart | HTTPS (a self-signed certificate is made unless `web.cert` and `web.key` are set) |
@@ -1572,7 +1663,8 @@ GPU settings are `[[gpu]]` tables with `uuid`, `name`, `pci_bus_id` and
 `power_limit`, `power_max`, `mem_clock`, `gpu_clock`, `gpu_offset`,
 `gpu_clock_max`, `fan_speed`, `temp_limit`, `kernel`, `k`, `m`
 (`gpu.<GPU>.<field>` for `--set`, `config set` and `ctl
-set`; `ctl set` applies at once, `config set` after a restart); profiles are `[profiles.<name>.miner]`, `[profiles.<name>.randomx]`,
+set`; `ctl set` applies at once, `config set` after a restart); profiles are
+`[profiles.<name>.miner]`, `[profiles.<name>.randomx]`,
 `[profiles.<name>.pool]`, `[[profiles.<name>.pools]]`,
 `[[profiles.<name>.randomx.pools]]` and `[[profiles.<name>.gpu]]` sections
 with the same keys. The file also records the profile chosen by hand
@@ -1595,10 +1687,14 @@ Next to the settings file (`cavaminer.toml` → `cavaminer.<ext>`):
 | `cavaminer-offset-trial.json` | the offsets an offset search is trying (after a hang the next search stays below them) |
 
 `cavaminer hugepages --persist` writes
-`/etc/sysctl.d/60-cavaminer-hugepages.conf`. The result files of earlier
-versions (`cavaminer-tune.json` and `cavaminer-sweeps.json` in the
-directory the miner is started from, `cavaminer.cpusweep.json`) are read into `cavaminer.tune.json` once and
-stay where they are. Files written under the miner's previous name
+`/etc/sysctl.d/60-cavaminer-hugepages.conf`. While RandomX mines as root,
+`/run/cavaminer-cpufreq.json` and `/run/cavaminer-msr.json` hold the CPU's
+own clock limits and register values, for the case that the miner is killed.
+The result files of earlier versions (`cavaminer-tune.json` and
+`cavaminer-sweeps.json` in the directory the miner is started from,
+`cavaminer.cpusweep.json`, `cavaminer.optimize.json`) are read into
+`cavaminer.tune.json` once and stay where they are. The settings file keeps
+the permissions it has. Files written under the miner's previous name
 (`pearlminer.toml`, `pearlminer-sweeps.json`, `pearlminer-tune.json`) are
 renamed on the first start when the default names are used.
 
@@ -1616,7 +1712,7 @@ renamed on the first start when the default names are used.
 ### Signals
 
 SIGINT (Ctrl-C) and SIGTERM stop the miner and restore the GPUs and the
-CPU; SIGHUP restarts a `--daemon` with the saved settings (also after the
+CPU (see What is reset when the miner stops); SIGHUP restarts a `--daemon` with the saved settings (also after the
 binary was replaced by a newer one) and stops a miner in the foreground
 (`cavaminer ctl restart` restarts either). On Windows, Ctrl-C, closing the
 window, logging off and shutting down stop it, with the GPUs restored;
@@ -1631,6 +1727,7 @@ window, logging off and shutting down stop it, with the GPUs restored;
 | "another miner (pid …) is running" | a background miner with the same pid file: `cavaminer stop` first |
 | the web interface is not reachable from another machine | `miner.api` is `127.0.0.1:4078` (this machine only): set `0.0.0.0:4078` and create a user (`cavaminer user add`); API tokens work without one |
 | RandomX is slow, "huge pages" warnings | the huge pages are not reserved: start as root once, or `sudo cavaminer hugepages --persist` |
+| "MSR tweak not applied: cannot open /dev/cpu/0/msr" | the kernel module `msr` is not loaded: `sudo modprobe msr` (see MSR tweak) |
 | RandomX shows fewer threads than cores | the default is what the caches hold (2 MiB per thread); set `randomx.threads` to try more |
 | shares rejected by a pool | the miner switches to uncompressed proofs for pools that need them after the first rejection; a steady stream of rejections means a wrong login or an unsupported pool |
 | wrong results or a hung GPU after an offset search | too high an offset: lower `gpu_offset` or set it to 0, and reboot if the GPU hangs; after a hang during a search the next search stays below the offset it was trying (`cavaminer-offset-trial.json`) |
